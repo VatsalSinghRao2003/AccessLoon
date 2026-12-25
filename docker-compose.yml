@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: accesspilot-postgres
+    environment:
+      POSTGRES_DB: accesspilot
+      POSTGRES_USER: accesspilot
+      POSTGRES_PASSWORD: accesspilot_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - accesspilot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accesspilot -d accesspilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: accesspilot-ollama
+    profiles: ["ai"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - accesspilot_ollama:/root/.ollama
+
+volumes:
+  accesspilot_pgdata:
+  accesspilot_ollama:

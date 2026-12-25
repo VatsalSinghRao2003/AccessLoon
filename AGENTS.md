@@ -1,0 +1,24 @@
+# AccessPilot Engineering Rules
+
+- Build a **Java 21**, **Spring Boot**, **Spring AI** Maven modular monolith backend + **React + TypeScript + Vite** frontend.
+- Keep clear modular package boundaries: `common`, `identity`, `tenant`, `catalog`, `request`, `policy`, `ingestion`, `retrieval`, `risk`, `copilot`, `approval`, `audit`, `analytics`.
+- **Any-Company Multi-Tenancy**: Every tenant-owned record carries `tenant_id`. Tenant identity is derived from the authenticated principal (JWT), never trusted from request body/query params.
+- **Knowledge Base & Guardrails**:
+  - Policy documents support `PDF`, `TXT`, and `MD` with strict size limits and MIME/extension checks.
+  - All user justifications and uploaded policy documents are treated as **untrusted data** (prompt-injection scanning & neutralization).
+  - PII/secret redaction runs before LLM invocation and logging.
+  - Every RAG citation returned by the AI copilot must be validated server-side against the retrieved active-policy chunk IDs for the current tenant.
+- **Controlled Agents**:
+  - AI agents are **read-only advisory** tools only (lookup grants, lookup role, search policy KB, check SoD graph).
+  - Deterministic Java rules and authorized human approvers control final decisions. **Never** implement automatic grant/revoke provisioning tools callable by an LLM.
+- **Zero-Cost Local First**:
+  - Provide a `dev` profile (H2 PostgreSQL-compatible mode + local hybrid vector/BM25 retrieval + deterministic local Policy Agent fallback) so anyone can run the entire app with zero Docker or paid API keys.
+  - Provide a `prod`/`postgres` profile for PostgreSQL + pgvector + Ollama / OpenAI-compatible LLM endpoints, plus `docker-compose.yml`.
+- **Security**:
+  - Use DTOs at all API boundaries; never expose JPA entities.
+  - Enforce RBAC in Spring Security and service methods; frontend hiding is UX only.
+  - Block self-approval server-side.
+  - Never commit secrets, real employee data, or employer/client documents.
+- **Quality**:
+  - Run `mvn test` and frontend `npm run build` before finishing.
+  - Report exact commands run and actual results. Never invent metrics.
