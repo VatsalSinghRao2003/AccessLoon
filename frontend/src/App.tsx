@@ -29,6 +29,7 @@ export default function App() {
   const [loginEmail, setLoginEmail] = useState('sam.security@example.test');
   const [loginPassword, setLoginPassword] = useState('demo1234');
   const [loginSlug, setLoginSlug] = useState('northstar');
+  const [loginBusy, setLoginBusy] = useState(false);
 
   // Onboard form
   const [obCompany, setObCompany] = useState('');
@@ -145,6 +146,7 @@ export default function App() {
   async function handleLogin(e: React.FormEvent, emailOverride?: string) {
     e.preventDefault();
     setError('');
+    setLoginBusy(true);
     try {
       const res = await api<{ token: string; user: UserPrincipal; companyName: string }>('/auth/login', {
         method: 'POST',
@@ -156,6 +158,8 @@ export default function App() {
       setTab('overview');
     } catch (err: unknown) {
       flash((err as Error).message, true);
+    } finally {
+      setLoginBusy(false);
     }
   }
 
@@ -363,7 +367,9 @@ export default function App() {
                   <label className="label">Password</label>
                   <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                 </div>
-                <button className="btn btn-primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>Sign In</button>
+                <button className="btn btn-primary" type="submit" disabled={loginBusy} style={{ width: '100%', justifyContent: 'center' }}>
+                  {loginBusy ? 'Signing in...' : 'Sign In'}
+                </button>
               </form>
             </div>
             <div className="card">
@@ -374,6 +380,7 @@ export default function App() {
                   <button
                     key={d.email}
                     className="btn btn-ghost"
+                    disabled={loginBusy}
                     style={{ justifyContent: 'space-between', width: '100%', textAlign: 'left', padding: '0.55rem 0.75rem' }}
                     onClick={(e) => { setLoginSlug('northstar'); setLoginEmail(d.email); handleLogin(e, d.email); }}
                   >
