@@ -59,7 +59,7 @@ export const AuthScreen: React.FC<Props> = ({
     <div className="auth-shell">
       <header className="between" style={{ marginBottom: '2.25rem' }}>
         <div className="row" style={{ gap: '0.9rem' }}>
-          <img src="/logo.png" alt="AccessLoom logo" className="brand-logo" width={48} height={48} />
+          <img src="/logo.svg" alt="AccessLoom logo" className="brand-logo" width={48} height={48} />
           <div>
             <h1 className="brand-wordmark" style={{ margin: 0, fontSize: '1.75rem', lineHeight: 1.15 }}>
               AccessLoom

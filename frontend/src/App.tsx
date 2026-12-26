@@ -349,7 +349,7 @@ export default function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="row" style={{ gap: '0.72rem', paddingBottom: '0.35rem' }}>
-          <img src="/logo.png" alt="AccessLoom logo" className="brand-logo" width={36} height={36} />
+          <img src="/logo.svg" alt="AccessLoom logo" className="brand-logo" width={36} height={36} />
           <div>
             <div className="brand-wordmark" style={{ fontSize: '1.02rem' }}>AccessLoom</div>
             <div className="muted small">{companyName}</div>
