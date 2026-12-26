@@ -30,12 +30,10 @@ public class PolicyChunk {
     @Column(length = 80)
     private String applicationCode;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String embeddingJson;
 
     @Column(nullable = false)

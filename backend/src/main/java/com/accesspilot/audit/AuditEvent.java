@@ -34,8 +34,7 @@ public class AuditEvent {
     @Column(length = 80)
     private String correlationId;
 
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String detailsJson;
 
     @Column(nullable = false)

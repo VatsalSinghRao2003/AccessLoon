@@ -66,7 +66,7 @@ public class AccessRequest {
     @Column(length = 40)
     private String suggestedOutcome;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String evaluationJson; // deterministic rules + blast radius + agent trace + citations
 
     @Column(length = 60)
