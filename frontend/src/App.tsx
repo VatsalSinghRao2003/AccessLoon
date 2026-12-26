@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ShieldCheck, LayoutDashboard, FileText, BookOpen, Layers, Activity,
+  LayoutDashboard, FileText, BookOpen, Layers, Activity,
   ClipboardList, LogOut, Plus, Building2, CheckCircle2, XCircle, AlertTriangle, Search, Sparkles, Bot, Info
 } from 'lucide-react';
 import { api, getToken, setToken } from './api';
@@ -329,15 +329,13 @@ export default function App() {
 
   if (!user) {
     return (
-      <div style={{ maxWidth: 980, margin: '0 auto', padding: '2.5rem 1.25rem' }}>
-        <div className="between" style={{ marginBottom: '1.5rem' }}>
-          <div className="row">
-            <div style={{ width: 42, height: 42, borderRadius: 12, background: 'linear-gradient(135deg,#0284c7,#38bdf8)', display: 'grid', placeItems: 'center' }}>
-              <ShieldCheck size={24} color="#fff" />
-            </div>
+      <div className="auth-shell">
+        <div className="between" style={{ marginBottom: '2rem' }}>
+          <div className="row" style={{ gap: '0.85rem' }}>
+            <img src="/logo.png" alt="AccessPilot logo" className="brand-logo" width={48} height={48} />
             <div>
-              <h1 style={{ margin: 0, fontSize: '1.6rem' }}>AccessPilot</h1>
-              <div className="muted small">Multi-Tenant AI Access Governance &amp; Policy Copilot</div>
+              <h1 style={{ margin: 0, fontSize: '1.75rem', letterSpacing: '-0.02em' }}>AccessPilot</h1>
+              <div className="muted small">AI Access Governance &amp; Policy Copilot</div>
             </div>
           </div>
           <div className="row">
@@ -455,12 +453,10 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="row">
-          <div style={{ width: 34, height: 34, borderRadius: 9, background: 'linear-gradient(135deg,#0284c7,#38bdf8)', display: 'grid', placeItems: 'center' }}>
-            <ShieldCheck size={19} color="#fff" />
-          </div>
+        <div className="row" style={{ gap: '0.7rem' }}>
+          <img src="/logo.png" alt="AccessPilot logo" className="brand-logo" width={36} height={36} />
           <div>
-            <div style={{ fontWeight: 700 }}>AccessPilot</div>
+            <div style={{ fontWeight: 700, fontSize: '0.98rem', letterSpacing: '-0.01em' }}>AccessPilot</div>
             <div className="muted small">{companyName}</div>
           </div>
         </div>
