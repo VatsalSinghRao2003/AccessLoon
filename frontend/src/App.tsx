@@ -1,19 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard, FileText, BookOpen, Layers, Activity,
-  ClipboardList, LogOut, Plus, Building2, CheckCircle2, XCircle, AlertTriangle, Search, Sparkles, Bot, Info
+  ClipboardList, LogOut, Plus, CheckCircle2, XCircle, AlertTriangle, Search, Sparkles, Bot, Info, Download
 } from 'lucide-react';
-import { api, getToken, setToken } from './api';
+import { api, downloadCsv, getToken, setToken } from './api';
 import { BlastRadiusGraph } from './BlastRadiusGraph';
+import { AuthScreen, DemoAccount, Template } from './components/AuthScreen';
 import {
   AccessRequestItem, AccessRole, Analytics, AuditEvent, DirectoryUser,
   EvalReport, ManagedApp, PolicyDoc, Role, SodRule, UserPrincipal
 } from './types';
 
 type Tab = 'overview' | 'requests' | 'detail' | 'agents' | 'kb' | 'catalog' | 'eval' | 'audit';
-
-interface DemoAccount { email: string; role: string; name: string; desc: string; }
-interface Template { code: string; name: string; description: string; }
 
 export default function App() {
   const [user, setUser] = useState<UserPrincipal | null>(null);
@@ -329,134 +327,31 @@ export default function App() {
 
   if (!user) {
     return (
-      <div className="auth-shell">
-        <div className="between" style={{ marginBottom: '2rem' }}>
-          <div className="row" style={{ gap: '0.85rem' }}>
-            <img src="/logo.png" alt="AccessPilot logo" className="brand-logo" width={48} height={48} />
-            <div>
-              <h1 style={{ margin: 0, fontSize: '1.75rem', letterSpacing: '-0.02em' }}>AccessPilot</h1>
-              <div className="muted small">AI Access Governance &amp; Policy Copilot</div>
-            </div>
-          </div>
-          <div className="row">
-            <button className={`btn ${authMode === 'login' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAuthMode('login')}>Sign In</button>
-            <button className={`btn ${authMode === 'onboard' ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAuthMode('onboard')}>
-              <Building2 size={16} /> Onboard Any Company
-            </button>
-          </div>
-        </div>
-
-        {error && <div className="error-box" style={{ marginBottom: 12 }}>{error}</div>}
-
-        {authMode === 'login' ? (
-          <div className="grid grid-2">
-            <div className="card">
-              <h2 style={{ marginTop: 0 }}>Sign in to Workspace</h2>
-              <form onSubmit={handleLogin}>
-                <div className="field">
-                  <label className="label">Company Workspace Slug</label>
-                  <input value={loginSlug} onChange={(e) => setLoginSlug(e.target.value)} placeholder="northstar" />
-                </div>
-                <div className="field">
-                  <label className="label">Email</label>
-                  <input value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
-                </div>
-                <div className="field">
-                  <label className="label">Password</label>
-                  <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
-                </div>
-                <button className="btn btn-primary" type="submit" disabled={loginBusy} style={{ width: '100%', justifyContent: 'center' }}>
-                  {loginBusy ? 'Signing in...' : 'Sign In'}
-                </button>
-              </form>
-            </div>
-            <div className="card">
-              <h3 style={{ marginTop: 0 }}>One-Click Demo Personas (Northstar Systems)</h3>
-              <p className="muted small" style={{ marginTop: 0 }}>Password for all demo accounts: <code>demo1234</code></p>
-              <div className="grid" style={{ gap: '0.5rem' }}>
-                {demoAccounts.map((d) => (
-                  <button
-                    key={d.email}
-                    className="btn btn-ghost"
-                    disabled={loginBusy}
-                    style={{ justifyContent: 'space-between', width: '100%', textAlign: 'left', padding: '0.55rem 0.75rem' }}
-                    onClick={(e) => { setLoginSlug('northstar'); setLoginEmail(d.email); handleLogin(e, d.email); }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600 }}>{d.name} <span className="badge badge-INFO" style={{ marginLeft: 4 }}>{d.role}</span></div>
-                      <div className="muted small">{d.desc}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="card">
-            <h2 style={{ marginTop: 0 }}>Company-in-a-Box Onboarding</h2>
-            <p className="muted small">Create an isolated tenant workspace for any company, pick a starter template or blank workspace, and upload your own policy PDFs/Markdown/TXT.</p>
-            <form onSubmit={handleOnboard} className="grid grid-2">
-              <div className="field">
-                <label className="label">Company Name</label>
-                <input value={obCompany} onChange={(e) => setObCompany(e.target.value)} placeholder="Acme FinServe" required />
-              </div>
-              <div className="field">
-                <label className="label">Industry</label>
-                <input value={obIndustry} onChange={(e) => setObIndustry(e.target.value)} placeholder="Financial Services" />
-              </div>
-              <div className="field" style={{ gridColumn: '1 / -1' }}>
-                <label className="label">Starter Governance Template</label>
-                <div className="grid grid-2">
-                  {templates.map((t) => (
-                    <button
-                      type="button"
-                      key={t.code}
-                      className={`card`}
-                      onClick={() => setObTemplate(t.code)}
-                      style={{
-                        textAlign: 'left',
-                        cursor: 'pointer',
-                        borderColor: obTemplate === t.code ? '#38bdf8' : '#26324a',
-                        background: obTemplate === t.code ? 'rgba(56,189,248,0.1)' : '#111827',
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, color: '#e8eef7' }}>{t.name}</div>
-                      <div className="muted small">{t.description}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="field">
-                <label className="label">Admin Full Name</label>
-                <input value={obAdminName} onChange={(e) => setObAdminName(e.target.value)} required />
-              </div>
-              <div className="field">
-                <label className="label">Admin Email</label>
-                <input type="email" value={obAdminEmail} onChange={(e) => setObAdminEmail(e.target.value)} required />
-              </div>
-              <div className="field">
-                <label className="label">Admin Password (min 6 chars)</label>
-                <input type="password" value={obAdminPass} onChange={(e) => setObAdminPass(e.target.value)} required minLength={6} />
-              </div>
-              <div style={{ display: 'flex', alignItems: 'end', marginBottom: '0.75rem' }}>
-                <button className="btn btn-primary" type="submit" style={{ width: '100%', justifyContent: 'center' }}>
-                  Create Isolated Workspace
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-      </div>
+      <AuthScreen
+        authMode={authMode} setAuthMode={setAuthMode} error={error}
+        loginSlug={loginSlug} setLoginSlug={setLoginSlug}
+        loginEmail={loginEmail} setLoginEmail={setLoginEmail}
+        loginPassword={loginPassword} setLoginPassword={setLoginPassword}
+        loginBusy={loginBusy} onLogin={handleLogin}
+        demoAccounts={demoAccounts} templates={templates}
+        obCompany={obCompany} setObCompany={setObCompany}
+        obIndustry={obIndustry} setObIndustry={setObIndustry}
+        obTemplate={obTemplate} setObTemplate={setObTemplate}
+        obAdminName={obAdminName} setObAdminName={setObAdminName}
+        obAdminEmail={obAdminEmail} setObAdminEmail={setObAdminEmail}
+        obAdminPass={obAdminPass} setObAdminPass={setObAdminPass}
+        onOnboard={handleOnboard}
+      />
     );
   }
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="row" style={{ gap: '0.7rem' }}>
-          <img src="/logo.png" alt="AccessPilot logo" className="brand-logo" width={36} height={36} />
+        <div className="row" style={{ gap: '0.72rem', paddingBottom: '0.35rem' }}>
+          <img src="/logo.png" alt="AccessLoom logo" className="brand-logo" width={36} height={36} />
           <div>
-            <div style={{ fontWeight: 700, fontSize: '0.98rem', letterSpacing: '-0.01em' }}>AccessPilot</div>
+            <div className="brand-wordmark" style={{ fontSize: '1.02rem' }}>AccessLoom</div>
             <div className="muted small">{companyName}</div>
           </div>
         </div>
@@ -519,22 +414,22 @@ export default function App() {
 
             {isEmployee ? (
               <div className="grid grid-3" style={{ marginBottom: 14 }}>
-                <div className="card"><div className="muted small">My Pending Requests</div><div style={{ fontSize: '1.8rem', fontWeight: 800 }}>{analytics.pendingRequests}</div></div>
-                <div className="card"><div className="muted small">Approved</div><div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#86efac' }}>{analytics.approvedCount}</div></div>
-                <div className="card"><div className="muted small">Available Apps / Roles</div><div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#7dd3fc' }}>{analytics.applicationsCount} / {analytics.rolesCount}</div></div>
+                <div className="card kpi-card"><div className="muted small">My Pending Requests</div><div className="kpi-value">{analytics.pendingRequests}</div></div>
+                <div className="card kpi-card"><div className="muted small">Approved</div><div className="kpi-value" style={{ color: '#86efac' }}>{analytics.approvedCount}</div></div>
+                <div className="card kpi-card"><div className="muted small">Available Apps / Roles</div><div className="kpi-value" style={{ color: '#99f6e4' }}>{analytics.applicationsCount} / {analytics.rolesCount}</div></div>
               </div>
             ) : (
               <>
                 <div className="grid grid-4" style={{ marginBottom: 14 }}>
-                  <div className="card"><div className="muted small">Pending Reviews</div><div style={{ fontSize: '1.8rem', fontWeight: 800 }}>{analytics.pendingRequests}</div></div>
-                  <div className="card"><div className="muted small">High / Critical Risk</div><div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#fca5a5' }}>{analytics.highOrCriticalRisk}</div></div>
-                  <div className="card"><div className="muted small">Prompt Injections Blocked</div><div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#fde68a' }}>{analytics.injectionsBlocked}</div></div>
-                  <div className="card"><div className="muted small">KB Policy Chunks</div><div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#7dd3fc' }}>{analytics.totalKnowledgeChunks}</div></div>
+                  <div className="card kpi-card"><div className="muted small">Pending Reviews</div><div className="kpi-value">{analytics.pendingRequests}</div></div>
+                  <div className="card kpi-card"><div className="muted small">High / Critical Risk</div><div className="kpi-value" style={{ color: '#fda4af' }}>{analytics.highOrCriticalRisk}</div></div>
+                  <div className="card kpi-card"><div className="muted small">Prompt Injections Blocked</div><div className="kpi-value" style={{ color: '#fde68a' }}>{analytics.injectionsBlocked}</div></div>
+                  <div className="card kpi-card"><div className="muted small">KB Policy Chunks</div><div className="kpi-value" style={{ color: '#99f6e4' }}>{analytics.totalKnowledgeChunks}</div></div>
                 </div>
                 <div className="grid grid-3" style={{ marginBottom: 14 }}>
-                  <div className="card"><div className="muted small">Active Policies</div><div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{analytics.activePolicies}</div></div>
-                  <div className="card"><div className="muted small">SoD Conflict Rules</div><div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{analytics.sodRulesCount}</div></div>
-                  <div className="card"><div className="muted small">Apps / Roles Configured</div><div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{analytics.applicationsCount} / {analytics.rolesCount}</div></div>
+                  <div className="card"><div className="muted small">Active Policies</div><div style={{ fontSize: '1.25rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{analytics.activePolicies}</div></div>
+                  <div className="card"><div className="muted small">SoD Conflict Rules</div><div style={{ fontSize: '1.25rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{analytics.sodRulesCount}</div></div>
+                  <div className="card"><div className="muted small">Apps / Roles Configured</div><div style={{ fontSize: '1.25rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{analytics.applicationsCount} / {analytics.rolesCount}</div></div>
                 </div>
               </>
             )}
@@ -568,8 +463,15 @@ export default function App() {
         {tab === 'requests' && (
           <div>
             <div className="between" style={{ marginBottom: 12 }}>
-              <h2 style={{ margin: 0 }}>Access Requests</h2>
-              <button className="btn btn-primary" onClick={() => setShowNewReq(true)}><Plus size={16} /> Submit Request</button>
+              <h2 style={{ margin: 0 }}>{isEmployee ? 'My Access Requests' : 'Access Requests'}</h2>
+              <div className="row">
+                {canApprove && (
+                  <button className="btn btn-ghost" onClick={() => downloadCsv('/access-requests/export.csv', 'accessloom-requests.csv').catch((e) => flash(e.message, true))}>
+                    <Download size={15} /> Export CSV
+                  </button>
+                )}
+                <button className="btn btn-primary" onClick={() => setShowNewReq(true)}><Plus size={16} /> Submit Request</button>
+              </div>
             </div>
             <div className="card">
               <table>
@@ -1048,7 +950,12 @@ export default function App() {
         {/* AUDIT */}
         {tab === 'audit' && (
           <div>
-            <h2 style={{ marginTop: 0 }}>Immutable Audit Trail</h2>
+            <div className="between" style={{ marginBottom: 12 }}>
+              <h2 style={{ margin: 0 }}>Immutable Audit Trail</h2>
+              <button className="btn btn-ghost" onClick={() => downloadCsv('/audit-events/export.csv', 'accessloom-audit.csv').catch((e) => flash(e.message, true))}>
+                <Download size={15} /> Export CSV
+              </button>
+            </div>
             <div className="card">
               <table>
                 <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Correlation ID</th></tr></thead>

@@ -1,6 +1,6 @@
-# AccessPilot — Multi-Tenant AI Access Governance & Policy Copilot
+# AccessLoom — Multi-Tenant AI Access Governance & Policy Copilot
 
-**AccessPilot** is a plug-and-play enterprise access governance platform designed to stand out from traditional ITSM ticket tools. Any company can spin up an isolated workspace, upload their own policy Knowledge Base (PDF/TXT/MD), configure apps, roles, and Segregation-of-Duties (SoD) conflict rules, and evaluate employee access requests using a **dual deterministic + controlled agentic AI engine** with defense-in-depth guardrails.
+**AccessLoom** *(formerly AccessPilot)* weaves company policies, roles, Segregation-of-Duties (SoD) conflict graphs, and read-only AI agents into one plug-and-play enterprise access governance platform. Any company can spin up an isolated workspace, upload their own policy Knowledge Base (PDF/TXT/MD), configure apps, roles, and Segregation-of-Duties (SoD) conflict rules, and evaluate employee access requests using a **dual deterministic + controlled agentic AI engine** with defense-in-depth guardrails.
 
 > **Educational Portfolio Project:** Uses synthetic company data (`Northstar Systems`). Does not connect to real IAM providers or auto-provision privileged access.
 
