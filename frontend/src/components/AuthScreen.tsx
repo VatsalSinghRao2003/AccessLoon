@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { warmupBackend } from '../api';
 import { formatLabel } from './StatusBadge';
 
@@ -42,6 +43,8 @@ interface Props {
   obAdminPass: string;
   setObAdminPass: (v: string) => void;
   onOnboard: (e: React.FormEvent) => void;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
 }
 
 export const AuthScreen: React.FC<Props> = ({
@@ -50,6 +53,7 @@ export const AuthScreen: React.FC<Props> = ({
   demoAccounts, templates,
   obCompany, setObCompany, obIndustry, setObIndustry, obTemplate, setObTemplate,
   obAdminName, setObAdminName, obAdminEmail, setObAdminEmail, obAdminPass, setObAdminPass, onOnboard,
+  theme, onToggleTheme,
 }) => {
   useEffect(() => {
     warmupBackend();
@@ -58,12 +62,22 @@ export const AuthScreen: React.FC<Props> = ({
   return (
     <div className="auth-page">
       <div className={`auth-container ${authMode === 'onboard' ? 'wide' : ''}`}>
-        <div className="auth-header">
-          <img src="/logo.svg" alt="AccessLoom" className="brand-logo" width={36} height={36} />
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.02em' }}>AccessLoom</div>
-            <div className="muted small">Identity &amp; Access Governance</div>
+        <div className="between" style={{ marginBottom: 20 }}>
+          <div className="auth-header" style={{ marginBottom: 0 }}>
+            <img src="/logo.svg" alt="AccessLoom" className="brand-logo" width={36} height={36} />
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.02em' }}>AccessLoom</div>
+              <div className="muted small">Identity &amp; Access Governance</div>
+            </div>
           </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onToggleTheme}
+            aria-label="Toggle theme"
+          >
+            {theme === 'dark' ? <><Sun size={14} /> Light</> : <><Moon size={14} /> Dark</>}
+          </button>
         </div>
 
         <div className="panel panel-pad">

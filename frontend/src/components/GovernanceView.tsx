@@ -60,7 +60,7 @@ export const GovernanceView: React.FC<Props> = ({ evalReport, busy, onRunEval })
           <div className="metric-strip cols-3" style={{ margin: 0, border: 'none', borderBottom: '1px solid var(--border)', borderRadius: 0 }}>
             <div className="metric-cell">
               <div className="metric-label">Pass rate</div>
-              <div className="metric-value" style={{ color: evalReport.passRatePercent === 100 ? '#7ee787' : '#e3b341' }}>
+              <div className="metric-value" style={{ color: evalReport.passRatePercent === 100 ? 'var(--green-text)' : 'var(--amber-text)' }}>
                 {evalReport.passRatePercent}%
               </div>
             </div>

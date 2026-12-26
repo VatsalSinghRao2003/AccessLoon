@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Inbox, BookOpen, Layers, ShieldCheck,
-  History, LogOut, Plus, Download, Search, X
+  History, LogOut, Plus, Download, Search, X, Sun, Moon
 } from 'lucide-react';
 import { api, downloadCsv, getToken, setToken } from './api';
 import { AuthScreen, DemoAccount, Template } from './components/AuthScreen';
@@ -19,6 +19,11 @@ import {
 type Tab = 'overview' | 'requests' | 'detail' | 'policies' | 'catalog' | 'governance' | 'audit';
 
 export default function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('accessloom_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  });
   const [user, setUser] = useState<UserPrincipal | null>(null);
   const [companyName, setCompanyName] = useState('');
   const [tab, setTab] = useState<Tab>('overview');
@@ -77,6 +82,13 @@ export default function App() {
   const canApprove = !!user && (['MANAGER', 'SECURITY_REVIEWER', 'POLICY_ADMIN'] as Role[]).includes(user.role);
   const canAdmin = !!user && (['POLICY_ADMIN', 'SECURITY_REVIEWER'] as Role[]).includes(user.role);
   const canAudit = !!user && (['AUDITOR', 'POLICY_ADMIN', 'SECURITY_REVIEWER'] as Role[]).includes(user.role);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('accessloom_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   useEffect(() => {
     api<DemoAccount[]>('/auth/demo-accounts').then(setDemoAccounts).catch(() => {});
@@ -291,6 +303,7 @@ export default function App() {
         obAdminEmail={obAdminEmail} setObAdminEmail={setObAdminEmail}
         obAdminPass={obAdminPass} setObAdminPass={setObAdminPass}
         onOnboard={handleOnboard}
+        theme={theme} onToggleTheme={toggleTheme}
       />
     );
   }
@@ -362,12 +375,15 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="workspace">
+      <div className="workspace" data-tab={tab}>
         <header className="topbar">
           <div className="row">
             <h1 style={{ fontSize: 15.5 }}>{pageTitle[tab]}</h1>
           </div>
           <div className="row">
+            <button className="btn btn-secondary btn-sm" onClick={toggleTheme} aria-label="Toggle theme">
+              {theme === 'dark' ? <><Sun size={13} /> Light</> : <><Moon size={13} /> Dark</>}
+            </button>
             {tab === 'requests' && canApprove && (
               <button className="btn btn-secondary btn-sm" onClick={() => downloadCsv('/access-requests/export.csv', 'accessloom-requests.csv').catch((e) => flash(e.message, true))}>
                 <Download size={13} /> Export CSV

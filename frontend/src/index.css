@@ -1,5 +1,5 @@
-:root {
-  /* Matte enterprise neutral scale (Linear / GitHub Dark / Okta discipline) */
+:root, [data-theme="dark"] {
+  /* Matte enterprise dark scale (Linear / GitHub Dark / Okta discipline) */
   --bg: #090b10;
   --sidebar-bg: #0d1117;
   --surface: #11151e;
@@ -19,20 +19,72 @@
   --accent-soft: rgba(20, 184, 166, 0.12);
   --accent-border: rgba(20, 184, 166, 0.3);
 
-  /* Semantic tones (restrained, WCAG-friendly) */
+  /* Semantic tones */
   --green: #3fb950;
   --green-soft: rgba(63, 185, 80, 0.12);
+  --green-text: #7ee787;
   --amber: #d29922;
   --amber-soft: rgba(210, 153, 34, 0.12);
+  --amber-text: #e3b341;
   --orange: #e67e22;
   --orange-soft: rgba(230, 126, 34, 0.13);
+  --orange-text: #f0a45d;
   --red: #f85149;
   --red-soft: rgba(248, 81, 73, 0.12);
+  --red-text: #ff8b86;
+  --teal-text: #5eead4;
+
+  --tab-wash: rgba(20, 184, 166, 0.045);
+  --dot-color: rgba(148, 163, 184, 0.09);
+  --avatar-bg: #1e293b;
+  --hover-nav: rgba(255, 255, 255, 0.04);
+  --graph-edge: #475569;
 
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 10px;
+}
+
+[data-theme="light"] {
+  /* Crisp enterprise light scale (Stripe / GitHub Light / Okta discipline) */
+  --bg: #f6f8fa;
+  --sidebar-bg: #ffffff;
+  --surface: #ffffff;
+  --surface-hover: #f3f6f9;
+  --surface-inset: #f6f8fa;
+  --border: #d8dee6;
+  --border-subtle: #e6ebf1;
+  --border-focus: #0f766e;
+
+  --text: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: rgba(15, 118, 110, 0.09);
+  --accent-border: rgba(15, 118, 110, 0.28);
+
+  --green: #16a34a;
+  --green-soft: rgba(22, 163, 74, 0.1);
+  --green-text: #15803d;
+  --amber: #b45309;
+  --amber-soft: rgba(217, 119, 6, 0.1);
+  --amber-text: #92400e;
+  --orange: #c2410c;
+  --orange-soft: rgba(234, 88, 12, 0.1);
+  --orange-text: #9a3412;
+  --red: #dc2626;
+  --red-soft: rgba(220, 38, 38, 0.09);
+  --red-text: #b91c1c;
+  --teal-text: #0f766e;
+
+  --tab-wash: rgba(15, 118, 110, 0.045);
+  --dot-color: rgba(15, 23, 42, 0.075);
+  --avatar-bg: #e2e8f0;
+  --hover-nav: rgba(15, 23, 42, 0.045);
+  --graph-edge: #94a3b8;
 }
 
 *, *::before, *::after {
@@ -174,14 +226,14 @@ input[type="file"] {
 .btn-approve {
   background: var(--green-soft);
   border-color: rgba(63, 185, 80, 0.35);
-  color: #6ee787;
+  color: var(--green-text);
 }
 .btn-approve:hover:not(:disabled) { background: rgba(63, 185, 80, 0.2); }
 
 .btn-reject {
   background: var(--red-soft);
   border-color: rgba(248, 81, 73, 0.35);
-  color: #ff9492;
+  color: var(--red-text);
 }
 .btn-reject:hover:not(:disabled) { background: rgba(248, 81, 73, 0.2); }
 
@@ -263,7 +315,7 @@ input[type="file"] {
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--hover-nav);
   color: var(--text);
 }
 
@@ -307,7 +359,7 @@ input[type="file"] {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: #1e293b;
+  background: var(--avatar-bg);
   border: 1px solid var(--border);
   color: var(--text);
   display: grid;
@@ -322,7 +374,19 @@ input[type="file"] {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  background-color: var(--bg);
+  background-image: linear-gradient(180deg, var(--tab-wash) 0px, transparent 220px);
+  transition: background-color 0.18s ease;
 }
+
+/* Subtle, tasteful per-tab top wash (enterprise-restrained, never loud) */
+.workspace[data-tab="overview"] { --tab-wash: rgba(20, 184, 166, 0.05); }
+.workspace[data-tab="requests"],
+.workspace[data-tab="detail"] { --tab-wash: rgba(59, 130, 246, 0.045); }
+.workspace[data-tab="policies"] { --tab-wash: rgba(16, 185, 129, 0.045); }
+.workspace[data-tab="catalog"] { --tab-wash: rgba(99, 102, 241, 0.045); }
+.workspace[data-tab="governance"] { --tab-wash: rgba(245, 158, 11, 0.045); }
+.workspace[data-tab="audit"] { --tab-wash: rgba(100, 116, 139, 0.06); }
 
 .topbar {
   height: 52px;
@@ -476,19 +540,19 @@ tbody tr:hover { background: var(--surface-hover); }
   flex-shrink: 0;
 }
 
-.tone-green { color: #7ee787; background: var(--green-soft); border-color: rgba(63, 185, 80, 0.28); }
+.tone-green { color: var(--green-text); background: var(--green-soft); border-color: rgba(63, 185, 80, 0.28); }
 .tone-green .status-dot { background: var(--green); }
 
-.tone-amber { color: #e3b341; background: var(--amber-soft); border-color: rgba(210, 153, 34, 0.28); }
+.tone-amber { color: var(--amber-text); background: var(--amber-soft); border-color: rgba(210, 153, 34, 0.28); }
 .tone-amber .status-dot { background: var(--amber); }
 
-.tone-orange { color: #f0a45d; background: var(--orange-soft); border-color: rgba(230, 126, 34, 0.3); }
+.tone-orange { color: var(--orange-text); background: var(--orange-soft); border-color: rgba(230, 126, 34, 0.3); }
 .tone-orange .status-dot { background: var(--orange); }
 
-.tone-red { color: #ff8b86; background: var(--red-soft); border-color: rgba(248, 81, 73, 0.32); }
+.tone-red { color: var(--red-text); background: var(--red-soft); border-color: rgba(248, 81, 73, 0.32); }
 .tone-red .status-dot { background: var(--red); }
 
-.tone-teal { color: #5eead4; background: var(--accent-soft); border-color: var(--accent-border); }
+.tone-teal { color: var(--teal-text); background: var(--accent-soft); border-color: var(--accent-border); }
 .tone-teal .status-dot { background: var(--accent); }
 
 .tone-neutral { color: var(--text-secondary); background: var(--surface-inset); border-color: var(--border); }
@@ -598,19 +662,19 @@ tbody tr:hover { background: var(--surface-hover); }
 .banner-error {
   background: var(--red-soft);
   border-color: rgba(248, 81, 73, 0.35);
-  color: #ffb4b1;
+  color: var(--red-text);
 }
 
 .banner-ok {
   background: var(--green-soft);
   border-color: rgba(63, 185, 80, 0.32);
-  color: #8ee59a;
+  color: var(--green-text);
 }
 
 .banner-warn {
   background: var(--amber-soft);
   border-color: rgba(210, 153, 34, 0.32);
-  color: #f0ca68;
+  color: var(--amber-text);
 }
 
 /* Empty states */
@@ -621,14 +685,18 @@ tbody tr:hover { background: var(--surface-hover); }
   font-size: 13px;
 }
 
-/* Auth screen (clean, calm, authoritative) */
+/* Auth screen (clean, subtle architectural dot backdrop) */
 .auth-page {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(640px 300px at 50% 0%, var(--tab-wash), transparent 70%),
+    radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: auto, 24px 24px;
 }
 
 .auth-container {
