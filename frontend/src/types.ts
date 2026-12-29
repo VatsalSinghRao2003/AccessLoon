@@ -176,3 +176,71 @@ export interface AuditEvent {
   detailsJson: string;
   createdAt: string;
 }
+
+export interface IncidentCitation {
+  sourceChunkId: string;
+  policyTitle: string;
+  policyVersion: string;
+  pageNumber: number;
+  sectionPath: string;
+  supportingQuote: string;
+  relevanceScore: number;
+  verified: boolean;
+}
+
+export interface IncidentAnalysis {
+  riskScore: number;
+  recommendedSeverity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  suggestedCategory: string;
+  summary: string;
+  rootCauseHypothesis: string;
+  indicators: string[];
+  recommendedActions: string[];
+  citations: IncidentCitation[];
+  injectionDetected: boolean;
+  injectionPatterns: string[];
+  piiRedacted: boolean;
+  piiCategories: string[];
+  relatedSignals: Record<string, number>;
+  latencyMs: number;
+  analyzedAt: string;
+}
+
+export interface SecurityIncident {
+  id: string;
+  reporterEmail: string;
+  title: string;
+  category: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  status: 'OPEN' | 'INVESTIGATING' | 'MITIGATED' | 'RESOLVED' | 'DISMISSED';
+  description: string;
+  relatedRequestId?: string;
+  aiRiskScore: number;
+  injectionDetected: boolean;
+  piiRedacted: boolean;
+  resolutionNote?: string;
+  resolvedByEmail?: string;
+  createdAt: string;
+  updatedAt: string;
+  analysis?: IncidentAnalysis;
+}
+
+export interface RoleBrief {
+  role: Role;
+  headline: string;
+  summary: string;
+  priorities: string[];
+  quickActions: { label: string; tab?: string; action?: string }[];
+  signals: Record<string, number>;
+  generatedAt: string;
+}
+
+export interface AssistantResponse {
+  reply: string;
+  intent: string;
+  suggestedTab?: string | null;
+  suggestedAction?: string | null;
+  citations: IncidentCitation[];
+  injectionDetected: boolean;
+  piiRedacted: boolean;
+}

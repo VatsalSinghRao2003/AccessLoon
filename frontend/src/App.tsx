@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Inbox, BookOpen, Layers, ShieldCheck,
-  History, LogOut, Plus, Download, Search, X, Sun, Moon
+  History, LogOut, Plus, Download, Search, X, Sun, Moon, AlertTriangle, Sparkles
 } from 'lucide-react';
-import { api, downloadCsv, getToken, setToken } from './api';
+import { api, downloadCsv, getToken, setToken, setWakingListener, startKeepAlive } from './api';
 import { AuthScreen, DemoAccount, Template } from './components/AuthScreen';
 import { RequestDetail } from './components/RequestDetail';
 import { PoliciesView } from './components/PoliciesView';
 import { CatalogView } from './components/CatalogView';
 import { GovernanceView } from './components/GovernanceView';
 import { NewRequestModal } from './components/NewRequestModal';
+import { IncidentsView } from './components/IncidentsView';
+import { VoiceAssistant } from './components/VoiceAssistant';
 import { StatusBadge, formatLabel } from './components/StatusBadge';
 import {
   AccessRequestItem, AccessRole, Analytics, AuditEvent, DirectoryUser,
-  EvalReport, ManagedApp, PolicyDoc, Role, SodRule, UserPrincipal
+  EvalReport, ManagedApp, PolicyDoc, Role, RoleBrief, SecurityIncident, SodRule, UserPrincipal
 } from './types';
 
-type Tab = 'overview' | 'requests' | 'detail' | 'policies' | 'catalog' | 'governance' | 'audit';
+type Tab = 'overview' | 'requests' | 'detail' | 'incidents' | 'policies' | 'catalog' | 'governance' | 'audit';
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -58,6 +60,10 @@ export default function App() {
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [evalReport, setEvalReport] = useState<EvalReport | null>(null);
   const [evalBusy, setEvalBusy] = useState(false);
+  const [incidents, setIncidents] = useState<SecurityIncident[]>([]);
+  const [roleBrief, setRoleBrief] = useState<RoleBrief | null>(null);
+  const [showRaiseIncident, setShowRaiseIncident] = useState(false);
+  const [waking, setWaking] = useState(false);
 
   // Filters
   const [reqSearch, setReqSearch] = useState('');
@@ -91,6 +97,8 @@ export default function App() {
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   useEffect(() => {
+    setWakingListener(setWaking);
+    const stopKeepAlive = startKeepAlive();
     api<DemoAccount[]>('/auth/demo-accounts').then(setDemoAccounts).catch(() => {});
     api<Template[]>('/onboarding/templates').then(setTemplates).catch(() => {});
     if (getToken()) {
@@ -98,6 +106,10 @@ export default function App() {
         .then((res) => { setUser(res.user); setCompanyName(res.companyName); })
         .catch(() => setToken(null));
     }
+    return () => {
+      stopKeepAlive();
+      setWakingListener(null);
+    };
   }, []);
 
   useEffect(() => {
@@ -114,18 +126,22 @@ export default function App() {
     const privileged = (['SECURITY_REVIEWER', 'POLICY_ADMIN', 'AUDITOR'] as Role[]).includes(user.role);
     const canSeeUsers = (['SECURITY_REVIEWER', 'POLICY_ADMIN', 'MANAGER', 'AUDITOR'] as Role[]).includes(user.role);
     try {
-      const [an, reqs, pols, ap, rl] = await Promise.all([
+      const [an, reqs, pols, ap, rl, incs, brief] = await Promise.all([
         api<Analytics>('/analytics'),
         api<AccessRequestItem[]>('/access-requests'),
         api<PolicyDoc[]>('/policies'),
         api<ManagedApp[]>('/catalog/applications'),
         api<AccessRole[]>('/catalog/roles'),
+        api<SecurityIncident[]>('/incidents').catch(() => [] as SecurityIncident[]),
+        api<RoleBrief>('/incidents/ai-brief').catch(() => null),
       ]);
       setAnalytics(an);
       setRequests(reqs);
       setPolicies(pols);
       setApps(ap);
       setRoles(rl);
+      setIncidents(incs);
+      setRoleBrief(brief);
       if (privileged) api<SodRule[]>('/catalog/sod-rules').then(setSodRules).catch(() => setSodRules([]));
       else setSodRules([]);
       if (canSeeUsers) api<DirectoryUser[]>('/catalog/users').then(setUsers).catch(() => setUsers([]));
@@ -313,11 +329,29 @@ export default function App() {
     overview: isEmployee ? 'My Dashboard' : 'Dashboard',
     requests: isEmployee ? 'My Requests' : user.role === 'MANAGER' ? 'Approvals' : 'Access Requests',
     detail: 'Request Review',
+    incidents: isEmployee ? 'Security Issues' : 'Incidents & AI Analyzer',
     policies: 'Policies',
     catalog: 'Applications & Rules',
     governance: 'Controls & Evaluation',
     audit: 'Audit Log',
   };
+
+  const openIncidentsCount = incidents.filter((i) => i.status === 'OPEN' || i.status === 'INVESTIGATING').length;
+
+  function handleAssistantAction(action: string) {
+    if (action === 'NEW_REQUEST') setShowNewReq(true);
+    else if (action === 'NEW_INCIDENT') { setTab('incidents'); setShowRaiseIncident(true); }
+    else if (action === 'TOGGLE_THEME') toggleTheme();
+    else if (action === 'REFRESH') refreshAll();
+  }
+
+  function handleAssistantNavigate(targetTab: string) {
+    const valid: Tab[] = ['overview', 'requests', 'incidents', 'policies', 'catalog', 'governance', 'audit'];
+    if (valid.includes(targetTab as Tab)) {
+      setTab(targetTab as Tab);
+      if (targetTab === 'audit') loadAudit();
+    }
+  }
 
   return (
     <div className="app-shell">
@@ -337,6 +371,10 @@ export default function App() {
         <button className={`nav-item ${tab === 'requests' || tab === 'detail' ? 'active' : ''}`} onClick={() => setTab('requests')}>
           <Inbox size={15} /> {isEmployee ? 'My Requests' : user.role === 'MANAGER' ? 'Approvals' : 'Access Requests'}
           {analytics && analytics.pendingRequests > 0 && <span className="nav-badge">{analytics.pendingRequests}</span>}
+        </button>
+        <button className={`nav-item ${tab === 'incidents' ? 'active' : ''}`} onClick={() => setTab('incidents')}>
+          <AlertTriangle size={15} /> {isEmployee ? 'Raise Issue' : 'Incidents & AI'}
+          {openIncidentsCount > 0 && <span className="nav-badge">{openIncidentsCount}</span>}
         </button>
         <button className={`nav-item ${tab === 'policies' ? 'active' : ''}`} onClick={() => setTab('policies')}>
           <BookOpen size={15} /> Policies
@@ -401,6 +439,11 @@ export default function App() {
         </header>
 
         <main className="content">
+          {waking && (
+            <div className="banner" style={{ background: 'var(--amber-soft)', borderColor: 'var(--amber)', color: 'var(--amber-text)' }}>
+              <span>Backend is waking up from sleep — retrying automatically…</span>
+            </div>
+          )}
           {error && (
             <div className="banner banner-error">
               <span>{error}</span>
@@ -417,6 +460,42 @@ export default function App() {
           {/* OVERVIEW */}
           {tab === 'overview' && analytics && (
             <>
+              {roleBrief && (
+                <div className="role-brief-card">
+                  <div className="between" style={{ gap: 12, flexWrap: 'wrap' }}>
+                    <div>
+                      <div className="row" style={{ gap: 6, marginBottom: 3 }}>
+                        <Sparkles size={15} color="var(--accent)" />
+                        <strong style={{ fontSize: 13.5 }}>{roleBrief.headline}</strong>
+                        <span className="status-pill tone-neutral">{formatLabel(roleBrief.role)}</span>
+                      </div>
+                      <div className="small muted">{roleBrief.summary}</div>
+                    </div>
+                    <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                      {roleBrief.quickActions.map((qa) => (
+                        <button
+                          key={qa.label}
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => {
+                            if (qa.action) handleAssistantAction(qa.action);
+                            else if (qa.tab) handleAssistantNavigate(qa.tab);
+                          }}
+                        >
+                          {qa.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {roleBrief.priorities.length > 0 && (
+                    <ul className="role-brief-priorities">
+                      {roleBrief.priorities.map((pr, idx) => (
+                        <li key={idx} className="xs muted">{pr}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
               {isEmployee ? (
                 <div className="metric-strip cols-3">
                   <div className="metric-cell">
@@ -583,6 +662,18 @@ export default function App() {
             />
           )}
 
+          {/* INCIDENTS & AI ANALYZER */}
+          {tab === 'incidents' && (
+            <IncidentsView
+              incidents={incidents}
+              userRole={user.role}
+              showRaiseModal={showRaiseIncident}
+              setShowRaiseModal={setShowRaiseIncident}
+              onRefresh={refreshAll}
+              onFlash={flash}
+            />
+          )}
+
           {/* POLICIES */}
           {tab === 'policies' && (
             <PoliciesView policies={policies} canAdmin={canAdmin} onRefresh={refreshAll} onFlash={flash} />
@@ -656,6 +747,13 @@ export default function App() {
         setJustification={setNrJustification}
         busy={nrBusy}
         onSubmit={submitNewRequest}
+      />
+
+      <VoiceAssistant
+        userRole={user.role}
+        onNavigate={handleAssistantNavigate}
+        onAction={handleAssistantAction}
+        onFlash={flash}
       />
     </div>
   );

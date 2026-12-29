@@ -2,24 +2,36 @@ name: Keep Render Backend Awake
 
 on:
   schedule:
-    # Ping every 5 minutes as a best-effort free backup.
-    # NOTE: GitHub Actions cron can be delayed past Render's 15-min idle sleep.
-    # For reliable 5-min pings on Render Free tier, also add https://cron-job.org
-    # targeting https://accesspilot-w059.onrender.com/actuator/health.
+    # Ping every 5 minutes as a free backup.
+    # NOTE: GitHub Actions cron is best-effort and can occasionally be delayed past
+    # Render Free tier's 15-minute idle sleep. For 24/7 zero-sleep reliability,
+    # also add a free external monitor (cron-job.org / UptimeRobot) every 5-10 min
+    # targeting: https://accesspilot-w059.onrender.com/api/v1/health/ping
     - cron: '*/5 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: keep-render-awake
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Ping AccessLoom health endpoint
+      - name: Ping AccessLoom lightweight health endpoint
         run: |
-          for i in 1 2; do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 https://accesspilot-w059.onrender.com/actuator/health || echo "000")
-            echo "Attempt $i HTTP status: $STATUS"
+          PRIMARY="https://accesspilot-w059.onrender.com/api/v1/health/ping"
+          FALLBACK="https://accesspilot-w059.onrender.com/actuator/health"
+          for i in 1 2 3; do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 50 "$PRIMARY" || echo "000")
+            echo "Attempt $i (ping) HTTP status: $STATUS"
             if [ "$STATUS" -eq 200 ]; then
+              exit 0
+            fi
+            FB_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 50 "$FALLBACK" || echo "000")
+            echo "Attempt $i (actuator) HTTP status: $FB_STATUS"
+            if [ "$FB_STATUS" -eq 200 ]; then
               exit 0
             fi
             sleep 15
