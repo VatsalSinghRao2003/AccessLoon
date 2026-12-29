@@ -35,6 +35,16 @@ export const NewRequestModal: React.FC<Props> = ({
 
   if (!open) return null;
 
+  const appRoles = roles.filter((r) => !appId || r.applicationId === appId);
+  const selectedRoleValid = appRoles.some((r) => r.id === roleId);
+  const effectiveRoleId = selectedRoleValid ? roleId : (appRoles[0]?.id || '');
+
+  const handleAppChange = (newAppId: string) => {
+    setAppId(newAppId);
+    const matching = roles.filter((r) => r.applicationId === newAppId);
+    setRoleId(matching[0]?.id || '');
+  };
+
   const applySample = (kind: string) => {
     if (kind === 'sod') {
       const erp = apps.find((a) => a.code === 'ERP_FIN');
@@ -84,14 +94,14 @@ export const NewRequestModal: React.FC<Props> = ({
         <form className="panel-pad" onSubmit={onSubmit}>
           <div className="field">
             <label className="label">Application</label>
-            <select value={appId} onChange={(e) => setAppId(e.target.value)} required>
+            <select value={appId} onChange={(e) => handleAppChange(e.target.value)} required>
               {apps.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.code})</option>)}
             </select>
           </div>
           <div className="field">
             <label className="label">Role</label>
-            <select value={roleId} onChange={(e) => setRoleId(e.target.value)} required>
-              {roles.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.code} ({r.sensitivity})</option>)}
+            <select value={effectiveRoleId} onChange={(e) => setRoleId(e.target.value)} required>
+              {appRoles.map((r) => <option key={r.id} value={r.id}>{r.name} · {r.code} ({r.sensitivity})</option>)}
             </select>
           </div>
           <div className="grid grid-2">

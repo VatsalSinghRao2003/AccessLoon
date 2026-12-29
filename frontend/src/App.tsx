@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LayoutDashboard, Inbox, BookOpen, Layers, ShieldCheck,
   History, LogOut, Plus, Download, Search, X, Sun, Moon, AlertTriangle, Sparkles,
-  Menu, PanelLeftClose, PanelLeftOpen
+  Menu, PanelLeftClose, PanelLeftOpen, UserCheck
 } from 'lucide-react';
 import { api, downloadCsv, getToken, setToken, setWakingListener, startKeepAlive } from './api';
 import { AuthScreen, DemoAccount, Template } from './components/AuthScreen';
@@ -14,13 +14,15 @@ import { NewRequestModal } from './components/NewRequestModal';
 import { IncidentsView } from './components/IncidentsView';
 import { VoiceAssistant } from './components/VoiceAssistant';
 import { CommandPalette } from './components/CommandPalette';
+import { NotificationBell } from './components/NotificationBell';
+import { AdminAccountsView } from './components/AdminAccountsView';
 import { StatusBadge, formatLabel } from './components/StatusBadge';
 import {
   AccessRequestItem, AccessRole, Analytics, AuditEvent, DirectoryUser,
   EvalReport, ManagedApp, PolicyDoc, Role, RoleBrief, SecurityIncident, SodRule, UserPrincipal
 } from './types';
 
-type Tab = 'overview' | 'requests' | 'detail' | 'incidents' | 'policies' | 'catalog' | 'governance' | 'audit';
+type Tab = 'overview' | 'requests' | 'detail' | 'incidents' | 'policies' | 'catalog' | 'governance' | 'audit' | 'admin-accounts';
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -66,6 +68,8 @@ export default function App() {
   const [roleBrief, setRoleBrief] = useState<RoleBrief | null>(null);
   const [showRaiseIncident, setShowRaiseIncident] = useState(false);
   const [waking, setWaking] = useState(false);
+  const [notifSignal, setNotifSignal] = useState(0);
+  const sessionGenRef = useRef(0);
 
   // Filters & Shell state
   const [reqSearch, setReqSearch] = useState('');
@@ -92,9 +96,10 @@ export default function App() {
   const [decBusy, setDecBusy] = useState(false);
 
   const isEmployee = user?.role === 'EMPLOYEE';
-  const canApprove = !!user && (['MANAGER', 'SECURITY_REVIEWER', 'POLICY_ADMIN'] as Role[]).includes(user.role);
-  const canAdmin = !!user && (['POLICY_ADMIN', 'SECURITY_REVIEWER'] as Role[]).includes(user.role);
-  const canAudit = !!user && (['AUDITOR', 'POLICY_ADMIN', 'SECURITY_REVIEWER'] as Role[]).includes(user.role);
+  const canApprove = !!user && (['MANAGER', 'SECURITY_REVIEWER', 'POLICY_ADMIN', 'PLATFORM_OWNER'] as Role[]).includes(user.role);
+  const canAdmin = !!user && (['POLICY_ADMIN', 'SECURITY_REVIEWER', 'PLATFORM_OWNER'] as Role[]).includes(user.role);
+  const canManageAccounts = !!user && (['POLICY_ADMIN', 'PLATFORM_OWNER'] as Role[]).includes(user.role);
+  const canAudit = !!user && (['AUDITOR', 'POLICY_ADMIN', 'SECURITY_REVIEWER', 'PLATFORM_OWNER'] as Role[]).includes(user.role);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -138,8 +143,9 @@ export default function App() {
 
   async function refreshAll() {
     if (!user) return;
-    const privileged = (['SECURITY_REVIEWER', 'POLICY_ADMIN', 'AUDITOR'] as Role[]).includes(user.role);
-    const canSeeUsers = (['SECURITY_REVIEWER', 'POLICY_ADMIN', 'MANAGER', 'AUDITOR'] as Role[]).includes(user.role);
+    const gen = sessionGenRef.current;
+    const privileged = (['SECURITY_REVIEWER', 'POLICY_ADMIN', 'AUDITOR', 'PLATFORM_OWNER'] as Role[]).includes(user.role);
+    const canSeeUsers = (['SECURITY_REVIEWER', 'POLICY_ADMIN', 'MANAGER', 'AUDITOR', 'PLATFORM_OWNER'] as Role[]).includes(user.role);
     try {
       const [an, reqs, pols, ap, rl, incs, brief] = await Promise.all([
         api<Analytics>('/analytics'),
@@ -150,6 +156,8 @@ export default function App() {
         api<SecurityIncident[]>('/incidents').catch(() => [] as SecurityIncident[]),
         api<RoleBrief>('/incidents/ai-brief').catch(() => null),
       ]);
+      // Discard stale responses if user logged out or switched accounts mid-flight
+      if (gen !== sessionGenRef.current) return;
       setAnalytics(an);
       setRequests(reqs);
       setPolicies(pols);
@@ -157,14 +165,15 @@ export default function App() {
       setRoles(rl);
       setIncidents(incs);
       setRoleBrief(brief);
-      if (privileged) api<SodRule[]>('/catalog/sod-rules').then(setSodRules).catch(() => setSodRules([]));
+      setNotifSignal((s) => s + 1);
+      if (privileged) api<SodRule[]>('/catalog/sod-rules').then((d) => { if (gen === sessionGenRef.current) setSodRules(d); }).catch(() => { if (gen === sessionGenRef.current) setSodRules([]); });
       else setSodRules([]);
-      if (canSeeUsers) api<DirectoryUser[]>('/catalog/users').then(setUsers).catch(() => setUsers([]));
+      if (canSeeUsers) api<DirectoryUser[]>('/catalog/users').then((d) => { if (gen === sessionGenRef.current) setUsers(d); }).catch(() => { if (gen === sessionGenRef.current) setUsers([]); });
       else setUsers([]);
       if (ap.length && !nrAppId) setNrAppId(ap[0].id);
       if (rl.length && !nrRoleId) setNrRoleId(rl[0].id);
     } catch (e: unknown) {
-      flash((e as Error).message, true);
+      if (gen === sessionGenRef.current) flash((e as Error).message, true);
     }
   }
 
@@ -297,9 +306,24 @@ export default function App() {
   }
 
   function logout() {
+    sessionGenRef.current += 1;
+    api('/auth/logout', { method: 'POST' }).catch(() => {});
     setToken(null);
     setUser(null);
+    setCompanyName('');
+    setAnalytics(null);
+    setRequests([]);
     setSelectedReq(null);
+    setPolicies([]);
+    setApps([]);
+    setRoles([]);
+    setSodRules([]);
+    setUsers([]);
+    setAuditEvents([]);
+    setEvalReport(null);
+    setIncidents([]);
+    setRoleBrief(null);
+    setTab('overview');
     setError('');
     setNotice('');
   }
@@ -355,6 +379,7 @@ export default function App() {
     catalog: 'Applications & Rules',
     governance: 'Controls & Evaluation',
     audit: 'Audit Log',
+    'admin-accounts': 'Account Approvals & Users',
   };
 
   const openIncidentsCount = incidents.filter((i) => i.status === 'OPEN' || i.status === 'INVESTIGATING').length;
@@ -367,7 +392,7 @@ export default function App() {
   }
 
   function handleAssistantNavigate(targetTab: string) {
-    const valid: Tab[] = ['overview', 'requests', 'incidents', 'policies', 'catalog', 'governance', 'audit'];
+    const valid: Tab[] = ['overview', 'requests', 'incidents', 'policies', 'catalog', 'governance', 'audit', 'admin-accounts'];
     if (valid.includes(targetTab as Tab)) {
       setTab(targetTab as Tab);
       setMobileNavOpen(false);
@@ -404,9 +429,14 @@ export default function App() {
           <BookOpen size={15} /> Policies
         </button>
 
-        {(canAdmin || canAudit) && (
+        {(canAdmin || canAudit || canManageAccounts) && (
           <>
             <div className="nav-section-label">Governance</div>
+            {canManageAccounts && (
+              <button className={`nav-item ${tab === 'admin-accounts' ? 'active' : ''}`} onClick={() => setTab('admin-accounts')}>
+                <UserCheck size={15} /> Account Approvals
+              </button>
+            )}
             {canAdmin && (
               <button className={`nav-item ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>
                 <Layers size={15} /> Applications &amp; Rules
@@ -468,6 +498,7 @@ export default function App() {
             >
               <Search size={13} /> Search <kbd className="cmd-kbd">⌘K</kbd>
             </button>
+            <NotificationBell onNavigate={handleAssistantNavigate} refreshSignal={notifSignal} />
             <button className="btn btn-secondary btn-sm" onClick={toggleTheme} aria-label="Toggle theme">
               {theme === 'dark' ? <><Sun size={13} /> Light</> : <><Moon size={13} /> Dark</>}
             </button>
@@ -763,6 +794,15 @@ export default function App() {
               showRaiseModal={showRaiseIncident}
               setShowRaiseModal={setShowRaiseIncident}
               onRefresh={refreshAll}
+              onFlash={flash}
+            />
+          )}
+
+          {/* ACCOUNT APPROVALS & USER DIRECTORY */}
+          {tab === 'admin-accounts' && canManageAccounts && (
+            <AdminAccountsView
+              currentUserRole={user.role}
+              currentUserId={user.userId}
               onFlash={flash}
             />
           )}

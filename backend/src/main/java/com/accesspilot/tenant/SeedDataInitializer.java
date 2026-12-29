@@ -10,13 +10,19 @@ import com.accesspilot.request.AccessRequestRepository;
 import com.accesspilot.request.RequestStatus;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+/**
+ * Seeds synthetic demo workspace & accounts strictly in non-production profiles.
+ * Production ('prod' or 'postgres') NEVER creates default demo credentials.
+ */
 @Component
+@Profile({"dev", "demo", "test"})
 public class SeedDataInitializer implements CommandLineRunner {
 
     private final TenantRepository tenantRepository;

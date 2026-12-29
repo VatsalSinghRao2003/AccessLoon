@@ -1,4 +1,4 @@
-export type Role = 'EMPLOYEE' | 'MANAGER' | 'SECURITY_REVIEWER' | 'POLICY_ADMIN' | 'AUDITOR';
+export type Role = 'EMPLOYEE' | 'MANAGER' | 'SECURITY_REVIEWER' | 'POLICY_ADMIN' | 'AUDITOR' | 'PLATFORM_OWNER';
 
 export interface UserPrincipal {
   userId: string;
@@ -243,4 +243,43 @@ export interface AssistantResponse {
   citations: IncidentCitation[];
   injectionDetected: boolean;
   piiRedacted: boolean;
+}
+
+export interface RegistrationItem {
+  id: string;
+  tenantSlug: string;
+  fullName: string;
+  email: string;
+  department: string;
+  requestedRole: Role;
+  approvedRole?: Role | null;
+  justification: string;
+  status: 'PENDING_EMAIL_VERIFICATION' | 'PENDING_APPROVAL' | 'APPROVED_PENDING_ACTIVATION' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
+  emailVerifiedAt?: string;
+  reviewedByEmail?: string;
+  rejectionReason?: string;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface AdminUserItem {
+  id: string;
+  email: string;
+  displayName: string;
+  department: string;
+  jobTitle: string;
+  role: Role;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  targetTab?: string;
+  targetEntityId?: string;
+  readAt?: string | null;
+  createdAt: string;
 }

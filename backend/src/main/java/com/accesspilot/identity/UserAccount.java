@@ -69,5 +69,9 @@ public class UserAccount {
     public Role getRole() { return role; }
     public UUID getManagerId() { return managerId; }
     public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
+    public void setRole(Role role) { this.role = role; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public void setDepartment(String department) { this.department = department; }
     public Instant getCreatedAt() { return createdAt; }
 }

@@ -28,15 +28,18 @@ public class AuthController {
     private final TenantRepository tenantRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final org.springframework.core.env.Environment env;
 
     public AuthController(UserAccountRepository userRepository,
                           TenantRepository tenantRepository,
                           PasswordEncoder passwordEncoder,
-                          JwtService jwtService) {
+                          JwtService jwtService,
+                          org.springframework.core.env.Environment env) {
         this.userRepository = userRepository;
         this.tenantRepository = tenantRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.env = env;
     }
 
     @PostMapping("/login")
@@ -66,6 +69,11 @@ public class AuthController {
 
     @GetMapping("/demo-accounts")
     public List<Map<String, String>> demoAccounts() {
+        boolean isProd = java.util.Arrays.stream(env.getActiveProfiles())
+                .anyMatch(p -> p.equalsIgnoreCase("prod") || p.equalsIgnoreCase("postgres"));
+        if (isProd) {
+            return List.of();
+        }
         return List.of(
                 Map.of("email", "alex.employee@example.test", "role", "EMPLOYEE", "name", "Alex Sharma", "desc", "Submit access requests & view blast radius"),
                 Map.of("email", "morgan.manager@example.test", "role", "MANAGER", "name", "Morgan Rivera", "desc", "Approve standard departmental requests"),
@@ -73,6 +81,11 @@ public class AuthController {
                 Map.of("email", "taylor.admin@example.test", "role", "POLICY_ADMIN", "name", "Taylor Chen", "desc", "Upload policies, manage apps, roles & SoD rules"),
                 Map.of("email", "audit.viewer@example.test", "role", "AUDITOR", "name", "Jordan Lee", "desc", "Read-only audit trail & AI evaluation scorecard")
         );
+    }
+
+    @PostMapping("/logout")
+    public Map<String, Object> logout() {
+        return Map.of("status", "logged_out");
     }
 
     @GetMapping("/me")

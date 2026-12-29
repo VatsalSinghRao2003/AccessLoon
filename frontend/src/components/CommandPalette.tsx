@@ -43,6 +43,9 @@ export const CommandPalette: React.FC<Props> = ({
     if (canAdmin) {
       list.push({ id: 'nav-catalog', label: 'Go to Applications & SoD Rules', category: 'Governance', icon: <Layers size={15} />, run: () => onNavigate('catalog') });
     }
+    if (userRole === 'POLICY_ADMIN' || userRole === 'PLATFORM_OWNER') {
+      list.push({ id: 'nav-admin-accounts', label: 'Go to Account Approvals & Users', category: 'Administration', icon: <ShieldCheck size={15} />, run: () => onNavigate('admin-accounts') });
+    }
     if (canAdmin || canAudit) {
       list.push({ id: 'nav-governance', label: 'Go to Controls & AI Evaluation', category: 'Governance', icon: <ShieldCheck size={15} />, run: () => onNavigate('governance') });
       list.push({ id: 'nav-audit', label: 'Go to Immutable Audit Log', category: 'Governance', icon: <History size={15} />, run: () => onNavigate('audit') });

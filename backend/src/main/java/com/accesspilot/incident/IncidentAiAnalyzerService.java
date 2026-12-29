@@ -323,6 +323,19 @@ public class IncidentAiAnalyzerService {
                 signals.put("activePolicies", activePolicies);
                 signals.put("openIncidents", openInc);
             }
+            case PLATFORM_OWNER -> {
+                headline = "Platform Owner Governance Brief";
+                summary = String.format("Overseeing %d access request(s), %d active polic(ies), and %d open incident(s). Review pending account registrations in Account Approvals.", reqs.size(), activePolicies, openInc);
+                priorities.add("Review pending account registrations and assign least-privilege final roles.");
+                priorities.add(critInc > 0 ? "Monitor " + critInc + " high/critical open incident(s)." : "No critical open incidents.");
+                priorities.add("Audit administrative role changes and suspended accounts.");
+                quickActions.add(Map.of("label", "Account Approvals", "tab", "admin-accounts"));
+                quickActions.add(Map.of("label", "Audit Log", "tab", "audit"));
+                quickActions.add(Map.of("label", "Incidents & AI", "tab", "incidents"));
+                signals.put("totalRequests", reqs.size());
+                signals.put("activePolicies", activePolicies);
+                signals.put("openIncidents", openInc);
+            }
         }
 
         return new RoleBrief(p.role().name(), headline, summary, priorities, quickActions, signals, Instant.now());

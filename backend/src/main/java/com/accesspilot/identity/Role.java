@@ -5,5 +5,6 @@ public enum Role {
     MANAGER,
     SECURITY_REVIEWER,
     POLICY_ADMIN,
-    AUDITOR
+    AUDITOR,
+    PLATFORM_OWNER
 }

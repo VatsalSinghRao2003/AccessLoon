@@ -4,7 +4,7 @@ services:
     runtime: docker
     rootDir: backend
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /actuator/health
+    healthCheckPath: /api/v1/health/ping
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: postgres
@@ -17,6 +17,24 @@ services:
       - key: ACCESSPILOT_JWT_SECRET
         generateValue: true
       - key: ACCESSPILOT_CORS_ORIGINS
-        sync: false
+        value: https://accessloom.vercel.app
       - key: ACCESSPILOT_AI_MODE
         value: local-agent
+      - key: APP_PUBLIC_URL
+        value: https://accessloom.vercel.app
+      - key: EMAIL_ENABLED
+        value: "false"
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
+      - key: PLATFORM_OWNER_EMAIL
+        sync: false
+      - key: PLATFORM_OWNER_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_TENANT_SLUG
+        value: accessloom
+      - key: BOOTSTRAP_COMPANY_NAME
+        value: AccessLoom Platform

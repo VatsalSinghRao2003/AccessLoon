@@ -35,6 +35,7 @@ const ROLE_PROMPTS: Record<Role, string[]> = {
   SECURITY_REVIEWER: ['Show my priorities', 'Show open incidents', 'Analyze suspicious login attempt'],
   POLICY_ADMIN: ['Show my priorities', 'Open catalog', 'Search policy for least privilege'],
   AUDITOR: ['Show my priorities', 'Open audit log', 'Show open incidents'],
+  PLATFORM_OWNER: ['Show my priorities', 'Open approvals', 'Open audit log'],
 };
 
 export const VoiceAssistant: React.FC<Props> = ({ userRole, onNavigate, onAction, onFlash }) => {
