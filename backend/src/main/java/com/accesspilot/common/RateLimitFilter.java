@@ -25,6 +25,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private static final long WINDOW_MS = 60_000L;
     private static final int AUTH_LIMIT_PER_MIN = 30;
     private static final int API_LIMIT_PER_MIN = 180;
+    private static final int MAX_TRACKED_KEYS = 5_000;
 
     private static final class Bucket {
         volatile long windowStartMs;
@@ -60,6 +61,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     boolean allow(String key, int limit) {
         long now = System.currentTimeMillis();
+        if (buckets.size() > MAX_TRACKED_KEYS) {
+            buckets.entrySet().removeIf(e -> now - e.getValue().windowStartMs >= WINDOW_MS);
+        }
         Bucket bucket = buckets.computeIfAbsent(key, k -> new Bucket(now));
         if (now - bucket.windowStartMs >= WINDOW_MS) {
             synchronized (bucket) {

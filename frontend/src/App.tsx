@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard, Inbox, BookOpen, Layers, ShieldCheck,
-  History, LogOut, Plus, Download, Search, X, Sun, Moon, AlertTriangle, Sparkles
+  History, LogOut, Plus, Download, Search, X, Sun, Moon, AlertTriangle, Sparkles,
+  Menu, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import { api, downloadCsv, getToken, setToken, setWakingListener, startKeepAlive } from './api';
 import { AuthScreen, DemoAccount, Template } from './components/AuthScreen';
@@ -12,6 +13,7 @@ import { GovernanceView } from './components/GovernanceView';
 import { NewRequestModal } from './components/NewRequestModal';
 import { IncidentsView } from './components/IncidentsView';
 import { VoiceAssistant } from './components/VoiceAssistant';
+import { CommandPalette } from './components/CommandPalette';
 import { StatusBadge, formatLabel } from './components/StatusBadge';
 import {
   AccessRequestItem, AccessRole, Analytics, AuditEvent, DirectoryUser,
@@ -65,9 +67,14 @@ export default function App() {
   const [showRaiseIncident, setShowRaiseIncident] = useState(false);
   const [waking, setWaking] = useState(false);
 
-  // Filters
+  // Filters & Shell state
   const [reqSearch, setReqSearch] = useState('');
   const [riskFilter, setRiskFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [sortBy, setSortBy] = useState<'NEWEST' | 'RISK_DESC' | 'DURATION_DESC'>('NEWEST');
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // New request modal
   const [showNewReq, setShowNewReq] = useState(false);
@@ -106,9 +113,17 @@ export default function App() {
         .then((res) => { setUser(res.user); setCompanyName(res.companyName); })
         .catch(() => setToken(null));
     }
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
     return () => {
       stopKeepAlive();
       setWakingListener(null);
+      window.removeEventListener('keydown', onGlobalKey);
     };
   }, []);
 
@@ -291,8 +306,9 @@ export default function App() {
 
   const filteredRequests = useMemo(() => {
     const q = reqSearch.trim().toLowerCase();
-    return requests.filter((r) => {
+    const list = requests.filter((r) => {
       if (riskFilter !== 'ALL' && r.riskBand !== riskFilter) return false;
+      if (statusFilter !== 'ALL' && r.status !== statusFilter) return false;
       if (!q) return true;
       return (
         r.targetName.toLowerCase().includes(q) ||
@@ -301,7 +317,12 @@ export default function App() {
         r.applicationName.toLowerCase().includes(q)
       );
     });
-  }, [requests, reqSearch, riskFilter]);
+    return [...list].sort((a, b) => {
+      if (sortBy === 'RISK_DESC') return b.riskScore - a.riskScore;
+      if (sortBy === 'DURATION_DESC') return b.durationDays - a.durationDays;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [requests, reqSearch, riskFilter, statusFilter, sortBy]);
 
   if (!user) {
     return (
@@ -349,13 +370,16 @@ export default function App() {
     const valid: Tab[] = ['overview', 'requests', 'incidents', 'policies', 'catalog', 'governance', 'audit'];
     if (valid.includes(targetTab as Tab)) {
       setTab(targetTab as Tab);
+      setMobileNavOpen(false);
       if (targetTab === 'audit') loadAudit();
     }
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <div className={`sidebar-backdrop ${mobileNavOpen ? 'mobile-open' : ''}`} onClick={() => setMobileNavOpen(false)} />
+      <aside className={`sidebar ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Workspace navigation">
         <div className="brand-row">
           <img src="/logo.svg" alt="AccessLoom" className="brand-logo" width={30} height={30} />
           <div style={{ minWidth: 0 }}>
@@ -415,10 +439,35 @@ export default function App() {
 
       <div className="workspace" data-tab={tab}>
         <header className="topbar">
-          <div className="row">
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm mobile-menu-btn"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+            >
+              <Menu size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setSidebarCollapsed((v) => !v)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+            </button>
             <h1 style={{ fontSize: 15.5 }}>{pageTitle[tab]}</h1>
           </div>
           <div className="row">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setCmdOpen(true)}
+              aria-label="Open command palette"
+            >
+              <Search size={13} /> Search <kbd className="cmd-kbd">⌘K</kbd>
+            </button>
             <button className="btn btn-secondary btn-sm" onClick={toggleTheme} aria-label="Toggle theme">
               {theme === 'dark' ? <><Sun size={13} /> Light</> : <><Moon size={13} /> Dark</>}
             </button>
@@ -438,7 +487,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="content">
+        <main id="main-content" className="content">
           {waking && (
             <div className="banner" style={{ background: 'var(--amber-soft)', borderColor: 'var(--amber)', color: 'var(--amber-text)' }}>
               <span>Backend is waking up from sleep — retrying automatically…</span>
@@ -599,6 +648,7 @@ export default function App() {
                     style={{ width: 140, height: 32 }}
                     value={riskFilter}
                     onChange={(e) => setRiskFilter(e.target.value)}
+                    aria-label="Filter by risk level"
                   >
                     <option value="ALL">All risk levels</option>
                     <option value="CRITICAL">Critical</option>
@@ -606,6 +656,38 @@ export default function App() {
                     <option value="MEDIUM">Medium</option>
                     <option value="LOW">Low</option>
                   </select>
+                  <select
+                    style={{ width: 156, height: 32 }}
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    aria-label="Filter by status"
+                  >
+                    <option value="ALL">All statuses</option>
+                    <option value="PENDING_SECURITY">Pending Security</option>
+                    <option value="PENDING_MANAGER">Pending Manager</option>
+                    <option value="NEEDS_INFORMATION">Needs Info</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
+                  <select
+                    style={{ width: 140, height: 32 }}
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as 'NEWEST' | 'RISK_DESC' | 'DURATION_DESC')}
+                    aria-label="Sort requests"
+                  >
+                    <option value="NEWEST">Sort: Newest</option>
+                    <option value="RISK_DESC">Sort: Highest Risk</option>
+                    <option value="DURATION_DESC">Sort: Longest Duration</option>
+                  </select>
+                  {(reqSearch || riskFilter !== 'ALL' || statusFilter !== 'ALL') && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => { setReqSearch(''); setRiskFilter('ALL'); setStatusFilter('ALL'); }}
+                    >
+                      Clear
+                    </button>
+                  )}
                 </div>
                 <span className="xs muted">{filteredRequests.length} request{filteredRequests.length === 1 ? '' : 's'}</span>
               </div>
@@ -621,7 +703,18 @@ export default function App() {
                       </thead>
                       <tbody>
                         {filteredRequests.map((r) => (
-                          <tr key={r.id} className="clickable" onClick={() => openDetail(r.id)}>
+                          <tr
+                            key={r.id}
+                            className="clickable"
+                            tabIndex={0}
+                            onClick={() => openDetail(r.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openDetail(r.id);
+                              }
+                            }}
+                          >
                             <td>
                               <div className="cell-primary">{r.targetName}</div>
                               <div className="cell-sub">{r.requesterEmail}</div>
@@ -754,6 +847,15 @@ export default function App() {
         onNavigate={handleAssistantNavigate}
         onAction={handleAssistantAction}
         onFlash={flash}
+      />
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        userRole={user.role}
+        theme={theme}
+        onNavigate={handleAssistantNavigate}
+        onAction={handleAssistantAction}
       />
     </div>
   );

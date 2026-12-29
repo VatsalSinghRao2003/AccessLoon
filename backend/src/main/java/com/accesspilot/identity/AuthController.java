@@ -54,8 +54,8 @@ public class AuthController {
             tenant = tenantRepository.findById(user.getTenantId())
                     .orElseThrow(() -> new IllegalArgumentException("Company workspace not found."));
         }
-        if (!passwordEncoder.matches(req.password(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("Invalid email or password.");
+        if (!user.isActive() || !passwordEncoder.matches(req.password(), user.getPasswordHash())) {
+            throw new org.springframework.security.authentication.BadCredentialsException("Invalid email or password.");
         }
         UserPrincipal principal = new UserPrincipal(
                 user.getId(), tenant.getId(), tenant.getSlug(), user.getEmail(),

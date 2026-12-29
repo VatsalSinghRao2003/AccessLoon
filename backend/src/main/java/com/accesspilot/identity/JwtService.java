@@ -17,7 +17,10 @@ import java.util.UUID;
 
 @Service
 public class JwtService {
+    public static final String ISSUER = "accessloom";
+    public static final String AUDIENCE = "accessloom-api";
     private static final String DEFAULT_DEV_SECRET = "accesspilot-local-dev-secret-key-must-be-at-least-32-bytes-long-2026";
+
     private final SecretKey key;
     private final long expirationMinutes;
 
@@ -38,7 +41,10 @@ public class JwtService {
     public String generateToken(UserPrincipal principal) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .issuer(ISSUER)
+                .audience().add(AUDIENCE).and()
                 .subject(principal.userId().toString())
+                .id(UUID.randomUUID().toString())
                 .claim("tenantId", principal.tenantId().toString())
                 .claim("tenantSlug", principal.tenantSlug())
                 .claim("email", principal.email())
@@ -54,6 +60,8 @@ public class JwtService {
     public UserPrincipal parseToken(String token) {
         Claims claims = Jwts.parser()
                 .verifyWith(key)
+                .requireIssuer(ISSUER)
+                .requireAudience(AUDIENCE)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

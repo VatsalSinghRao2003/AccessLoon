@@ -25,6 +25,7 @@ import java.util.*;
 @Service
 public class PolicyIngestionService {
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "txt", "md");
+    private static final int MAX_PDF_PAGES = 100;
 
     private final PolicyDocumentRepository documentRepository;
     private final PolicyChunkRepository chunkRepository;
@@ -51,7 +52,8 @@ public class PolicyIngestionService {
     public PolicyDocument ingestFile(UUID tenantId, UUID actorId, String actorEmail,
                                      String title, String category, String versionLabel,
                                      String applicationCode, MultipartFile file) {
-        String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "policy.txt";
+        String rawName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "policy.txt";
+        String fileName = sanitizeFileName(rawName);
         String ext = extensionOf(fileName);
         if (!ALLOWED_EXTENSIONS.contains(ext)) {
             throw new IllegalArgumentException("Unsupported file type ." + ext + ". Allowed types: PDF, TXT, MD.");
@@ -64,6 +66,9 @@ public class PolicyIngestionService {
             bytes = file.getBytes();
         } catch (IOException e) {
             throw new IllegalArgumentException("Unable to read uploaded file.");
+        }
+        if ("pdf".equals(ext) && (bytes.length < 5 || bytes[0] != '%' || bytes[1] != 'P' || bytes[2] != 'D' || bytes[3] != 'F' || bytes[4] != '-')) {
+            throw new IllegalArgumentException("Uploaded file does not appear to be a valid PDF document.");
         }
         List<PageText> pages = "pdf".equals(ext) ? extractPdfPages(bytes) : List.of(new PageText(1, new String(bytes, StandardCharsets.UTF_8)));
         return ingestPages(tenantId, actorId, actorEmail, title, category, versionLabel, applicationCode, fileName, bytes, pages);
@@ -149,6 +154,9 @@ public class PolicyIngestionService {
         try (PDDocument pdf = Loader.loadPDF(bytes)) {
             PDFTextStripper stripper = new PDFTextStripper();
             int total = pdf.getNumberOfPages();
+            if (total > MAX_PDF_PAGES) {
+                throw new IllegalArgumentException("PDF exceeds the maximum allowed limit of " + MAX_PDF_PAGES + " pages.");
+            }
             for (int p = 1; p <= total; p++) {
                 stripper.setStartPage(p);
                 stripper.setEndPage(p);
@@ -208,6 +216,15 @@ public class PolicyIngestionService {
             return firstLine;
         }
         return null;
+    }
+
+    private String sanitizeFileName(String raw) {
+        String base = raw.replace('\\', '/');
+        int slash = base.lastIndexOf('/');
+        if (slash >= 0) base = base.substring(slash + 1);
+        base = base.replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (base.isBlank()) base = "policy.txt";
+        return base.length() > 120 ? base.substring(base.length() - 120) : base;
     }
 
     private String extensionOf(String fileName) {
