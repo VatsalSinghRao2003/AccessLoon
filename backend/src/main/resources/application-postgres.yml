@@ -4,12 +4,15 @@ spring:
     username: ${DB_USERNAME:accesspilot}
     password: ${DB_PASSWORD:accesspilot_dev_password}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:8}
+      minimum-idle: ${DB_POOL_MIN:1}
+      connection-timeout: 20000
+      idle-timeout: 180000
+      keepalive-time: 60000
   jpa:
     hibernate:
       ddl-auto: ${HIBERNATE_DDL_AUTO:update}
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
 
 logging:
   level:
